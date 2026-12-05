@@ -1,0 +1,6 @@
+**/bin
+**/obj
+**/wwwroot/media
+**/App_Data
+tests
+*.user

@@ -1,0 +1,69 @@
+# Full stack: SQL Server + API + web (nginx). Copy .env.example to .env and fill the secrets first.
+#   docker compose up -d --build      → http://localhost:8080
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env}
+    volumes:
+      - lamma_sql_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  api:
+    build: ./backend
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__DefaultConnection: "Server=sqlserver;Database=LammaDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=true"
+      Database__AutoMigrate: "true"
+      Jwt__Key: ${JWT_KEY:?Set JWT_KEY in .env (32+ characters)}
+      App__FrontendUrl: ${PUBLIC_URL:-http://localhost:8080}
+      App__PublicApiUrl: ${PUBLIC_URL:-http://localhost:8080}
+      Cors__Origins__0: ${PUBLIC_URL:-http://localhost:8080}
+      BootstrapAdmin__Email: ${ADMIN_EMAIL:-}
+      BootstrapAdmin__Password: ${ADMIN_PASSWORD:-}
+      BootstrapAdmin__FullName: ${ADMIN_NAME:-مدير لَمّة}
+      Email__Smtp__Host: ${SMTP_HOST:-}
+      Email__Smtp__Port: ${SMTP_PORT:-587}
+      Email__Smtp__User: ${SMTP_USER:-}
+      Email__Smtp__Password: ${SMTP_PASSWORD:-}
+      Email__Smtp__From: ${SMTP_FROM:-}
+      Payments__Paymob__Enabled: ${PAYMOB_ENABLED:-false}
+      Payments__Paymob__SecretKey: ${PAYMOB_SECRET_KEY:-}
+      Payments__Paymob__PublicKey: ${PAYMOB_PUBLIC_KEY:-}
+      Payments__Paymob__HmacSecret: ${PAYMOB_HMAC_SECRET:-}
+      Payments__Paymob__CardIntegrationId: ${PAYMOB_CARD_INTEGRATION_ID:-}
+      Payments__Paymob__WalletIntegrationId: ${PAYMOB_WALLET_INTEGRATION_ID:-}
+      WebPush__PublicKey: ${VAPID_PUBLIC_KEY:-}
+      WebPush__PrivateKey: ${VAPID_PRIVATE_KEY:-}
+      Storage__Provider: ${STORAGE_PROVIDER:-Local}
+      Storage__S3__ServiceUrl: ${S3_SERVICE_URL:-}
+      Storage__S3__Bucket: ${S3_BUCKET:-}
+      Storage__S3__AccessKey: ${S3_ACCESS_KEY:-}
+      Storage__S3__SecretKey: ${S3_SECRET_KEY:-}
+      Storage__S3__PublicBaseUrl: ${S3_PUBLIC_BASE_URL:-}
+    volumes:
+      - lamma_media:/app/wwwroot/media
+      - lamma_appdata:/app/App_Data
+    restart: unless-stopped
+
+  web:
+    build: ./frontend
+    depends_on:
+      - api
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    restart: unless-stopped
+
+volumes:
+  lamma_sql_data:
+  lamma_media:
+  lamma_appdata:

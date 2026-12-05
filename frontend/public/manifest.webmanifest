@@ -1,0 +1,22 @@
+{
+  "name": "لَمّة | اطلب أكلك",
+  "short_name": "لَمّة",
+  "description": "اطلب من محلات المنوفية وتابع طلبك لحد باب البيت.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FFFDF9",
+  "theme_color": "#E5341B",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "طلباتي", "url": "/orders" },
+    { "name": "لوحة المطعم", "url": "/restaurant" },
+    { "name": "المندوب", "url": "/courier" }
+  ]
+}
